@@ -24,6 +24,5 @@ env/
 Thumbs.db
 desktop.ini
 
-# Agent-generated files (keep your own)
-# hello.py
-# fibonacci.py
+# Agent-generated projects (sandboxed workspace)
+projects/

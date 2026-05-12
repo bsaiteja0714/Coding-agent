@@ -33,7 +33,8 @@ A fully local AI coding assistant powered by [Ollama](https://ollama.com). Run `
 
 ```bash
 # Clone the project
-cd "d:\projects\coding agent"
+git clone https://github.com/yourusername/coding-agent.git
+cd coding-agent
 
 # Create a virtual environment (recommended)
 python -m venv .venv
@@ -54,8 +55,8 @@ Add the venv Scripts folder to your system PATH so `coder` works from any termin
 
 **Windows (PowerShell — one-time setup):**
 ```powershell
-# Add to your user PATH permanently
-$venvPath = "D:\projects\coding agent\.venv\Scripts"
+# Add to your user PATH permanently (Run this from inside the project directory)
+$venvPath = "$PWD\.venv\Scripts"
 $currentPath = [Environment]::GetEnvironmentVariable("Path", "User")
 [Environment]::SetEnvironmentVariable("Path", "$currentPath;$venvPath", "User")
 ```
@@ -140,21 +141,20 @@ options:
 ## 🏗️ Project Structure
 
 ```
-coding agent/
+coding-agent/
 ├── pyproject.toml          # Package config — defines the `coder` CLI command
 ├── README.md
-├── requirements.txt
 │
 ├── codeagent/              # Python package
 │   ├── __init__.py         # Version & app name
 │   ├── __main__.py         # python -m codeagent support
 │   ├── cli.py              # Main CLI — streaming, agentic loop, UI
 │   ├── config.py           # Ollama settings, model params, system prompt
-│   └── tools.py            # 6 tool implementations + dispatcher
+│   └── tools.py            # 6 tool implementations + dispatcher + sandbox
 │
-├── gemma_proxy.py          # Standalone version (legacy, still works)
-├── config.py               # Standalone config (legacy)
-└── tools.py                # Standalone tools (legacy)
+└── projects/               # 🔒 Sandboxed workspace (auto-created)
+    ├── my-app/             # Agent-generated projects go here
+    └── another-project/
 ```
 
 ---
@@ -202,6 +202,24 @@ coding agent/
 4. **Results sent back** as `role: "tool"` messages
 5. **Model continues** → decides next action or finishes
 6. **Loop until done** → model responds with no tool calls = task complete
+
+---
+
+## 🔒 Sandbox & Guardrails
+
+The agent operates in a **sandboxed `projects/` directory** that is automatically created inside your current working directory. This prevents the agent from accidentally modifying its own source code or cluttering your filesystem.
+
+### Protections:
+
+| Guard | Description |
+|-------|-------------|
+| **Directory boundary** | All file operations (read, write, list) are confined to the `projects/` directory |
+| **Path traversal block** | `../../` and absolute paths that escape the sandbox are rejected |
+| **Source protection** | The `codeagent/` package directory cannot be read or modified |
+| **Extension block** | Dangerous file types (`.exe`, `.bat`, `.ps1`, `.dll`, etc.) cannot be created |
+| **Config protection** | Protected files (`pyproject.toml`, `.env`, `.gitignore`) cannot be overwritten |
+| **Size limit** | Single file writes are capped at 10 MB |
+| **Execution timeout** | Code execution times out after 30 seconds |
 
 ---
 
